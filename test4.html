@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 职业导航系统 - 暖色门户版</title>
+    <!-- 引入 Vis.js 和 图标库 -->
+    <script src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+    <link rel="stylesheet" href="https://cdn.bootcdn.net/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        /* --- 全局暖色调主题 --- */
+        :root {
+            --primary-warm: #f97316;    /* 暖橙主色 */
+            --secondary-warm: #f59e0b;  /* 浅橙辅助色 */
+            --bg-warm: #fff7ed;         /* 暖色背景 */
+            --text-dark: #78350f;       /* 深色文字 */
+            --text-light: #fff;
+            --shadow: 0 4px 12px rgba(249, 115, 22, 0.1);
+            /* 原有功能色适配 */
+            --user-node: #ef4444;
+            --have-node: #10b981;
+            --need-node: #f59e0b;
+            --target-node: #6366f1;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'PingFang SC', sans-serif; }
+        body { background-color: var(--bg-warm); color: var(--text-dark); height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
+
+        /* --- 导航栏 --- */
+        .nav-container { background: white; box-shadow: var(--shadow); height: 60px; z-index: 100; flex-shrink: 0; }
+        .nav-list { display: flex; justify-content: center; list-style: none; gap: 20px; line-height: 60px; }
+        .nav-item a { text-decoration: none; color: var(--text-dark); font-weight: 500; padding: 8px 20px; border-radius: 20px; transition: 0.3s; cursor: pointer; }
+        .nav-item a:hover, .nav-item a.active { background: var(--primary-warm); color: white; }
+
+        /* --- 核心布局 --- */
+        .main-layout { display: flex; flex: 1; max-width: 1400px; margin: 20px auto; gap: 20px; width: 100%; padding: 0 20px; overflow: hidden; }
+
+        /* 侧边栏 */
+        .sidebar { width: 300px; display: flex; flex-direction: column; gap: 20px; flex-shrink: 0; }
+        .widget-card { background: white; border-radius: 15px; padding: 20px; box-shadow: var(--shadow); }
+        .widget-title { font-size: 1.1rem; font-weight: 600; margin-bottom: 15px; color: var(--primary-warm); border-bottom: 2px solid #fee2d6; padding-bottom: 5px; }
+
+        /* 内容区容器 */
+        .content-area { flex: 1; background: white; border-radius: 15px; box-shadow: var(--shadow); position: relative; overflow: hidden; display: flex; flex-direction: column; }
+
+        /* --- 视图状态控制 --- */
+        .view-section { display: none !important; height: 100%; width: 100%; flex-direction: column; }
+        .view-section.active { display: flex !important; }
+
+        /* --- 1. 首页：轮播图 --- */
+        .carousel-container { position: relative; height: 100%; overflow: hidden; }
+        .carousel-slides { display: flex; width: 100%; height: 100%; transition: transform 0.5s ease; }
+        .carousel-slide { min-width: 100%; height: 100%; }
+        .carousel-slide img { width: 100%; height: 100%; object-fit: cover; }
+        .carousel-btn { position: absolute; top: 50%; transform: translateY(-50%); background: rgba(255,255,255,0.7); border: none; width: 40px; height: 40px; border-radius: 50%; cursor: pointer; color: var(--primary-warm); z-index: 10; }
+        .prev-btn { left: 20px; } .next-btn { right: 20px; }
+
+        /* --- 2. 找工作：AI 对话 --- */
+        .chat-view { flex-direction: row !important; }
+        .chat-main { flex: 1; display: flex; flex-direction: column; border-right: 1px solid #eee; }
+        .chat-messages { flex: 1; padding: 20px; overflow-y: auto; background: #fffcf9; }
+        .input-area { padding: 15px; background: white; border-top: 1px solid #eee; display: flex; gap: 10px; }
+        .input-area input { flex: 1; padding: 12px; border-radius: 25px; border: 1px solid #ddd; outline: none; }
+        .input-area button { background: var(--primary-warm); color: white; border: none; padding: 0 25px; border-radius: 25px; cursor: pointer; }
+        .roadmap-panel { width: 320px; padding: 20px; overflow-y: auto; display: none; background: white; }
+        .roadmap-panel.active { display: block; }
+
+        /* --- 3. 图谱视图 --- */
+        #global-network-viz { flex: 1; width: 100%; }
+
+        /* --- 4. MBTI 视图 --- */
+        .mbti-container { padding: 40px; max-width: 600px; margin: 0 auto; text-align: center; }
+        .opt-btn { width: 100%; padding: 15px; margin-bottom: 10px; border: 2px solid #eee; border-radius: 10px; background: white; cursor: pointer; transition: 0.2s; }
+        .opt-btn:hover { border-color: var(--primary-warm); background: #fff7ed; }
+
+        /* 气泡样式适配 */
+        .message { margin-bottom: 15px; display: flex; }
+        .message.user { justify-content: flex-end; }
+        .msg-bubble { max-width: 80%; padding: 12px; border-radius: 15px; background: #fff; border: 1px solid #eee; line-height: 1.5; }
+        .user .msg-bubble { background: var(--primary-warm); color: white; }
+        .career-card { background: #fff7ed; border-left: 4px solid var(--primary-warm); padding: 15px; margin-top: 10px; border-radius: 8px; text-align: left;}
+        
+        /* 进度条样式 */
+        .progress-container { width: 100%; height: 8px; background: #eee; border-radius: 4px; margin: 20px 0; }
+        .progress-bar { height: 100%; background: var(--primary-warm); width: 0%; transition: 0.3s; }
+    </style>
+</head>
+<body>
+
+    <!-- 顶栏导航 -->
+    <nav class="nav-container">
+        <ul class="nav-list">
+            <li class="nav-item"><a id="btn-home" class="active" onclick="changeView('home')">首页推荐</a></li>
+            <li class="nav-item"><a id="btn-chat" onclick="changeView('chat')">AI 职业导师</a></li>
+            <li class="nav-item"><a id="btn-graph" onclick="changeView('graph')">能力图谱</a></li>
+            <li class="nav-item"><a id="btn-mbti" onclick="changeView('mbti')">性格测试</a></li>
+        </ul>
+    </nav>
+
+    <!-- 主布局区 -->
+    <div class="main-layout">
+        <!-- 侧边组件 -->
+        <aside class="sidebar">
+            <div class="widget-card">
+                <h3 class="widget-title"><i class="fas fa-chart-line"></i> 就业行情</h3>
+                <div style="text-align:center; padding:10px;">
+                    <span style="font-size: 2rem;">☀️</span>
+                    <p style="margin-top:10px; font-weight:bold;">当前就业环境：良好</p>
+                    <p style="font-size:0.8rem; color:#9a3412;">推荐行业：人工智能、新能源</p>
+                </div>
+            </div>
+            <div class="widget-card">
+                <h3 class="widget-title"><i class="fas fa-bullhorn"></i> 最新公告</h3>
+                <ul style="list-style:none; font-size:0.85rem; line-height:2;">
+                    <li>• DeepSeek-V3 导师系统已上线</li>
+                    <li>• MBTI 精准度优化完成</li>
+                    <li>• 个人职业图谱现支持增量积累</li>
+                </ul>
+            </div>
+            <div class="widget-card">
+                <h3 class="widget-title"><i class="fas fa-link"></i> 快捷入口</h3>
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+                    <button onclick="changeView('mbti')" style="padding:10px; border:none; background:#ffedd5; border-radius:8px; cursor:pointer;">测性格</button>
+                    <button onclick="changeView('chat')" style="padding:10px; border:none; background:#ffedd5; border-radius:8px; cursor:pointer;">找导师</button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- 主内容区 -->
+        <main class="content-area">
+            
+            <!-- 视图1：首页轮播图 -->
+            <section id="view-home" class="view-section active">
+                <div class="carousel-container">
+                    <div class="carousel-slides" id="carouselSlides">
+                        <div class="carousel-slide"><img src="https://picsum.photos/id/1/1200/600" alt="1"></div>
+                        <div class="carousel-slide"><img src="https://picsum.photos/id/2/1200/600" alt="2"></div>
+                        <div class="carousel-slide"><img src="https://picsum.photos/id/3/1200/600" alt="3"></div>
+                    </div>
+                    <button class="carousel-btn prev-btn" onclick="moveCarousel(-1)">❮</button>
+                    <button class="carousel-btn next-btn" onclick="moveCarousel(1)">❯</button>
+                </div>
+            </section>
+
+            <!-- 视图2：AI 对话 -->
+            <section id="view-chat" class="view-section chat-view">
+                <div class="chat-main">
+                    <div class="chat-messages" id="chatMessages"></div>
+                    <div class="input-area">
+                        <input type="text" id="userInput" placeholder="描述你的专业背景或求职困惑..." onkeypress="if(event.key==='Enter') handleAction()">
+                        <button onclick="handleAction()">发送</button>
+                    </div>
+                </div>
+                <div class="roadmap-panel" id="roadmapPanel">
+                    <h3 id="roadmapTitle">岗位要求画像</h3>
+                    <div id="roadmapContent" style="margin-top:15px;"></div>
+                </div>
+            </section>
+
+            <!-- 视图3：图谱 -->
+            <section id="view-graph" class="view-section">
+                <div id="global-network-viz"></div>
+            </section>
+
+            <!-- 视图4：MBTI -->
+            <section id="view-mbti" class="view-section">
+                <div class="mbti-container">
+                    <div id="mbti-quiz">
+                        <h3>MBTI 性格精准测试</h3>
+                        <div class="progress-container"><div class="progress-bar" id="mbti-progress"></div></div>
+                        <p id="question-text" style="font-size:1.2rem; margin-bottom:20px; font-weight:bold;"></p>
+                        <button class="opt-btn" onclick="handleAnswer('A')">很符合我的情况</button>
+                        <button class="opt-btn" onclick="handleAnswer('B')">不符合我的情况</button>
+                    </div>
+                    <div id="mbti-result" style="display:none;">
+                        <h1 id="result-type" style="color:var(--primary-warm); font-size:3rem;"></h1>
+                        <p id="result-desc" style="margin:20px 0;"></p>
+                        <button class="opt-btn" style="background:var(--primary-warm); color:white;" onclick="syncMbtiToChat()">同步结果至 AI 导师</button>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <script>
+        // --- 1. 视图切换逻辑 ---
+        function changeView(target) {
+            const tabs = ['home', 'chat', 'graph', 'mbti'];
+            tabs.forEach(t => {
+                document.getElementById('btn-' + t).classList.remove('active');
+                document.getElementById('view-' + t).classList.remove('active');
+            });
+            document.getElementById('btn-' + target).classList.add('active');
+            document.getElementById('view-' + target).classList.add('active');
+
+            if(target === 'graph') setTimeout(drawGraph, 200);
+            if(target === 'mbti') renderQuestion();
+        }
+
+        // --- 2. 轮播图逻辑 ---
+        let currentSlide = 0;
+        function moveCarousel(dir) {
+            const slides = document.getElementById('carouselSlides');
+            currentSlide = (currentSlide + dir + 3) % 3;
+            slides.style.transform = `translateX(-${currentSlide * 100}%)`;
+        }
+        setInterval(() => moveCarousel(1), 5000);
+
+        // --- 3. AI 对话与 RAG 逻辑 ---
+        let aiData = null;
+        let vizNetwork = null;
+
+        async function handleAction() {
+            const input = document.getElementById('userInput');
+            const val = input.value.trim();
+            if(!val) return;
+            addMsg('user', val);
+            input.value = '';
+            setLoading(true);
+
+            try {
+                const res = await fetch('/chat', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({message: val})
+                });
+                const data = await res.json();
+                setLoading(false);
+                if(data.success) {
+                    aiData = data.response;
+                    showBotRes(data.response);
+                }
+            } catch(e) { 
+                setLoading(false); 
+                addMsg('bot', '连接导师系统失败。'); 
+            }
+        }
+
+        function showBotRes(res) {
+            addMsg('bot', res.analysis);
+            if (res.careers) {
+                const wrap = document.createElement('div');
+                res.careers.forEach((c, i) => {
+                    wrap.innerHTML += `
+                        <div class="career-card">
+                            <strong style="color:var(--primary-warm)">${c.title}</strong>
+                            <p style="font-size:0.8rem; margin:5px 0;">薪资：${c.salary_range}</p>
+                            <button onclick="showJobProfile(${i})" style="padding:5px 15px; border:none; background:var(--primary-warm); color:white; border-radius:15px; cursor:pointer; font-size:0.8rem;">查看岗位画像</button>
+                        </div>
+                    `;
+                });
+                document.getElementById('chatMessages').appendChild(wrap);
+            }
+            scroll();
+        }
+
+        // --- 4. 岗位画像展示 ---
+        function showJobProfile(idx) {
+            const c = aiData.careers[idx];
+            const profile = c.requirement_profile;
+            document.getElementById('roadmapTitle').innerText = c.title + ' 要求画像';
+            let html = `
+                <div style="font-size:0.85rem;">
+                    <p><strong>专业技能:</strong> ${profile.professional_skills.join(', ')}</p>
+                    <p style="margin:10px 0;"><strong>素质评估:</strong></p>
+                    ${profile.soft_skills.map(s => `
+                        <div style="margin-bottom:8px;">
+                            <div style="display:flex; justify-content:space-between;"><span>${s.name}</span><span>${s.level}</span></div>
+                            <div style="background:#eee; height:4px; border-radius:2px;"><div style="background:var(--primary-warm); height:100%; width:${s.level=='极高'?'100%':s.level=='高'?'75%':'50%'}"></div></div>
+                        </div>
+                    `).join('')}
+                    <p style="margin-top:10px;"><strong>实习建议:</strong> ${profile.internship_experience}</p>
+                </div>
+            `;
+            document.getElementById('roadmapContent').innerHTML = html;
+            document.getElementById('roadmapPanel').classList.add('active');
+        }
+
+        // --- 5. 图谱渲染 ---
+        function drawGraph() {
+            const container = document.getElementById('global-network-viz');
+            let nodes = aiData?.network?.nodes || [{id: 0, label: '我的现状', group: 'user'}];
+            let edges = aiData?.network?.edges || [];
+
+            const data = {
+                nodes: new vis.DataSet(nodes.map(n => ({
+                    ...n, 
+                    color: n.group==='user'?'#ef4444':n.group==='main'?'#6366f1':'#f59e0b',
+                    shape: 'dot', size: n.group==='user'?25:15
+                }))),
+                edges: new vis.DataSet(edges)
+            };
+            if(vizNetwork) vizNetwork.destroy();
+            vizNetwork = new vis.Network(container, data, { physics: { enabled: true }});
+        }
+
+        // --- 6. MBTI 逻辑 ---
+        const mbtiQuestions = [
+            { q: "在社交场合，你通常是主动与人结识的人？", type: "EI", positive: "E" },
+            { q: "你更倾向于按计划行事，而不是随性而为？", type: "JP", positive: "J" },
+            { q: "你常被描述为一个逻辑严密、冷静的人？", type: "TF", positive: "T" },
+            { q: "你更喜欢关注细节，而不是宏观构思？", type: "SN", positive: "S" },
+            { q: "独处一段时间后，你会感到充满活力吗？", type: "EI", positive: "I" }
+        ];
+        let currentQ = 0, scores = {E:0,I:0,S:0,N:0,T:0,F:0,J:0,P:0};
+
+        function renderQuestion() {
+            if(currentQ < mbtiQuestions.length) {
+                const q = mbtiQuestions[currentQ];
+                document.getElementById('question-text').innerText = q.q;
+                document.getElementById('mbti-progress').style.width = (currentQ/mbtiQuestions.length)*100 + '%';
+            } else showMbtiResult();
+        }
+
+        function handleAnswer(ans) {
+            const q = mbtiQuestions[currentQ];
+            if(ans==='A') scores[q.positive]++;
+            else scores[q.type.replace(q.positive,'')]++;
+            currentQ++; renderQuestion();
+        }
+
+        function showMbtiResult() {
+            const res = (scores.E>=scores.I?'E':'I') + (scores.S>=scores.N?'S':'N') + (scores.T>=scores.F?'T':'F') + (scores.J>=scores.P?'J':'P');
+            document.getElementById('mbti-quiz').style.display = 'none';
+            document.getElementById('result-type').innerText = res;
+            document.getElementById('result-desc').innerText = "你的人格类型是 " + res + "，系统已准备好为你定制职业路径。";
+            document.getElementById('mbti-result').style.display = 'block';
+        }
+
+        function syncMbtiToChat() {
+            const type = document.getElementById('result-type').innerText;
+            changeView('chat');
+            document.getElementById('userInput').value = `我的 MBTI 结果是 ${type}，请基于此重新分析我的职业画像。`;
+            handleAction();
+        }
+
+        // 辅助函数
+        function addMsg(role, text) {
+            const d = document.createElement('div'); d.className = `message ${role}`;
+            d.innerHTML = `<div class="msg-bubble">${text}</div>`;
+            document.getElementById('chatMessages').appendChild(d);
+            scroll();
+        }
+        function scroll() { const c = document.getElementById('chatMessages'); c.scrollTop = c.scrollHeight; }
+        function setLoading(s) { /* 简易加载... */ }
+        
+        addMsg('bot', '你好！我是你的 AI 职业导师。你可以描述你的背景，或者先去测测 MBTI 性格。');
+    </script>
+</body>
+</html>

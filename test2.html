@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>聚焦式暖色调网页</title>
+    <style>
+        :root {
+            --primary-warm: #b45309; /* 暖棕橙 */
+            --secondary-warm: #f97316;
+            --bg-warm: #fff8f0;
+            --text-dark: #442719;
+            --text-light: #fff;
+            --shadow: 0 4px 12px rgba(180, 83, 9, 0.1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'PingFang SC', sans-serif; }
+        body { background: var(--bg-warm); color: var(--text-dark); padding: 20px; }
+
+        /* 导航栏：顶部居中 */
+        .nav-container {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .nav-list {
+            display: inline-flex;
+            list-style: none;
+            gap: 25px;
+            background: var(--text-light);
+            padding: 15px 30px;
+            border-radius: 50px;
+            box-shadow: var(--shadow);
+        }
+        .nav-item a {
+            text-decoration: none;
+            color: var(--text-dark);
+            font-weight: 500;
+            font-size: 16px;
+            padding: 8px 18px;
+            border-radius: 20px;
+            transition: all 0.3s;
+        }
+        .nav-item a:hover, .nav-item a.active {
+            background: var(--primary-warm);
+            color: var(--text-light);
+        }
+
+        /* 核心容器：左轮播 + 右组件 */
+        .main-container {
+            display: flex;
+            max-width: 1200px;
+            margin: 0 auto;
+            gap: 20px;
+        }
+
+        /* 左侧轮播（占比更大） */
+        .carousel-container {
+            flex: 3;
+            height: 550px;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: var(--shadow);
+            position: relative;
+        }
+        .carousel-slides {
+            display: flex;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.5s ease;
+        }
+        .carousel-slide { min-width: 100%; height: 100%; }
+        .carousel-slide img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* 轮播控制 */
+        .carousel-btn {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            display: flex;
+            gap: 10px;
+        }
+        .carousel-btn button {
+            width: 40px;
+            height: 40px;
+            border: none;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.9);
+            color: var(--primary-warm);
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .carousel-btn button:hover {
+            background: var(--primary-warm);
+            color: var(--text-light);
+        }
+        .carousel-indicators {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            display: flex;
+            gap: 8px;
+        }
+        .indicator {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.7);
+            cursor: pointer;
+        }
+        .indicator.active {
+            background: var(--primary-warm);
+            transform: scale(1.5);
+        }
+
+        /* 右侧垂直组件 */
+        .widgets-sidebar {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        .widget-card {
+            background: var(--text-light);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: var(--shadow);
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        .widget-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--primary-warm);
+            margin-bottom: 15px;
+            text-align: center;
+            border-bottom: 2px solid #ffedd5;
+            padding-bottom: 10px;
+        }
+        .widget-content {
+            text-align: center;
+        }
+        .stats-num {
+            font-size: 32px;
+            font-weight: bold;
+            color: var(--secondary-warm);
+            margin-bottom: 8px;
+        }
+        .stats-text {
+            font-size: 14px;
+            color: var(--text-dark);
+        }
+        .contact-btn {
+            width: 100%;
+            padding: 12px;
+            background: var(--primary-warm);
+            color: var(--text-light);
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 15px;
+            font-weight: 500;
+            transition: background 0.3s;
+        }
+        .contact-btn:hover {
+            background: var(--secondary-warm);
+        }
+
+        /* 响应式 */
+        @media (max-width: 768px) {
+            .main-container { flex-direction: column; }
+            .carousel-container { height: 350px; }
+            .nav-list { gap: 15px; padding: 12px 20px; }
+            .nav-item a { font-size: 14px; padding: 6px 12px; }
+        }
+    </style>
+    <link rel="stylesheet" href="https://cdn.bootcdn.net/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- 顶部导航 -->
+    <nav class="nav-container">
+        <ul class="nav-list">
+            <li class="nav-item"><a href="#home" class="active">首页</a></li>
+            <li class="nav-item"><a href="#service">服务中心</a></li>
+            <li class="nav-item"><a href="#product">产品展示</a></li>
+            <li class="nav-item"><a href="#about">关于我们</a></li>
+            <li class="nav-item"><a href="#contact">联系我们</a></li>
+        </ul>
+    </nav>
+
+    <!-- 核心容器：左轮播 + 右组件 -->
+    <div class="main-container">
+        <!-- 左侧轮播 -->
+        <div class="carousel-container">
+            <div class="carousel-slides">
+                <div class="carousel-slide"><img src="https://picsum.photos/id/1060/1000/550" alt="海报1"></div>
+                <div class="carousel-slide"><img src="https://picsum.photos/id/1061/1000/550" alt="海报2"></div>
+                <div class="carousel-slide"><img src="https://picsum.photos/id/1062/1000/550" alt="海报3"></div>
+            </div>
+            <div class="carousel-indicators">
+                <div class="indicator active" data-index="0"></div>
+                <div class="indicator" data-index="1"></div>
+                <div class="indicator" data-index="2"></div>
+            </div>
+            <div class="carousel-btn">
+                <button id="prevBtn">◀</button>
+                <button id="nextBtn">▶</button>
+            </div>
+        </div>
+
+        <!-- 右侧垂直组件 -->
+        <div class="widgets-sidebar">
+            <div class="widget-card">
+                <h3 class="widget-title">用户数量</h3>
+                <div class="widget-content">
+                    <div class="stats-num">10W+</div>
+                    <div class="stats-text">累计服务用户</div>
+                </div>
+            </div>
+            <div class="widget-card">
+                <h3 class="widget-title">好评率</h3>
+                <div class="widget-content">
+                    <div class="stats-num">99%</div>
+                    <div class="stats-text">客户满意度</div>
+                </div>
+            </div>
+            <div class="widget-card">
+                <h3 class="widget-title">立即咨询</h3>
+                <div class="widget-content">
+                    <p style="margin-bottom: 10px; font-size: 14px;">专业顾问为您解答</p>
+                    <button class="contact-btn"><i class="fas fa-phone"></i> 联系我们</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const slidesContainer = document.querySelector('.carousel-slides');
+            const slides = document.querySelectorAll('.carousel-slide');
+            const prevBtn = document.getElementById('prevBtn');
+            const nextBtn = document.getElementById('nextBtn');
+            const indicators = document.querySelectorAll('.indicator');
+            
+            let currentIndex = 0;
+            const slideCount = slides.length;
+            let autoPlayTimer = setInterval(nextSlide, 5500);
+
+            function goToSlide(index) {
+                currentIndex = index < 0 ? slideCount - 1 : index >= slideCount ? 0 : index;
+                slidesContainer.style.transform = `translateX(-${currentIndex * 100}%)`;
+                indicators.forEach((i, idx) => {
+                    if (idx === currentIndex) {
+                        i.classList.add('active');
+                    } else {
+                        i.classList.remove('active');
+                    }
+                });
+            }
+            function nextSlide() { goToSlide(currentIndex + 1); }
+            function prevSlide() { goToSlide(currentIndex - 1); }
+
+            prevBtn.addEventListener('click', () => { clearInterval(autoPlayTimer); prevSlide(); autoPlayTimer = setInterval(nextSlide, 5500); });
+            nextBtn.addEventListener('click', () => { clearInterval(autoPlayTimer); nextSlide(); autoPlayTimer = setInterval(nextSlide, 5500); });
+            indicators.forEach((i, idx) => i.addEventListener('click', () => { clearInterval(autoPlayTimer); goToSlide(idx); autoPlayTimer = setInterval(nextSlide, 5500); }));
+            
+            // 导航激活状态
+            document.querySelectorAll('.nav-item a').forEach(link => {
+                link.addEventListener('click', e => {
+                    e.preventDefault();
+                    document.querySelectorAll('.nav-item a').forEach(l => l.classList.remove('active'));
+                    link.classList.add('active');
+                });
+            });
+        });
+    </script>
+</body>
+</html>

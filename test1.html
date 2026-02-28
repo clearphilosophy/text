@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>商务暖色调网页</title>
+    <style>
+        :root {
+            --primary-warm: #d97706; /* 暖黄橙 */
+            --secondary-warm: #fbbf24;
+            --bg-warm: #fefce8;
+            --text-dark: #78350f;
+            --text-light: #fff;
+            --shadow: 0 2px 10px rgba(217, 119, 6, 0.1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'PingFang SC', sans-serif; }
+        body { background: var(--bg-warm); color: var(--text-dark); }
+
+        /* 顶部导航 */
+        .header {
+            background: var(--text-light);
+            box-shadow: var(--shadow);
+            padding: 15px 40px;
+        }
+        .nav-main { display: flex; justify-content: space-between; align-items: center; }
+        .nav-list { display: flex; list-style: none; gap: 30px; }
+        .nav-item a {
+            text-decoration: none;
+            color: var(--text-dark);
+            font-weight: 500;
+            padding: 8px 16px;
+            border-radius: 6px;
+            transition: all 0.3s;
+        }
+        .nav-item a:hover, .nav-item a.active {
+            background: var(--primary-warm);
+            color: var(--text-light);
+        }
+
+        /* 横向小组件栏 */
+        .widgets-bar {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            padding: 20px 40px;
+            background: var(--text-light);
+            margin: 20px auto;
+            max-width: 1200px;
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+        }
+        .widget-card {
+            flex: 1;
+            min-width: 200px;
+            text-align: center;
+            padding: 15px;
+        }
+        .widget-icon {
+            font-size: 32px;
+            color: var(--primary-warm);
+            margin-bottom: 10px;
+        }
+        .widget-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: var(--text-dark);
+        }
+        .widget-desc {
+            font-size: 14px;
+            color: #92400e;
+        }
+
+        /* 轮播区域（下方通栏） */
+        .carousel-container {
+            max-width: 1200px;
+            margin: 0 auto 40px;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: var(--shadow);
+            height: 450px;
+            position: relative;
+        }
+        .carousel-slides {
+            display: flex;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.5s ease;
+        }
+        .carousel-slide { min-width: 100%; height: 100%; }
+        .carousel-slide img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* 轮播控制 */
+        .carousel-btn {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 40px;
+            height: 40px;
+            border: none;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.9);
+            color: var(--primary-warm);
+            cursor: pointer;
+            z-index: 10;
+        }
+        .prev-btn { left: 20px; }
+        .next-btn { right: 20px; }
+        .carousel-indicators {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 10px;
+        }
+        .indicator {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.7);
+            cursor: pointer;
+        }
+        .indicator.active { background: var(--primary-warm); }
+
+        /* 响应式 */
+        @media (max-width: 768px) {
+            .header { padding: 15px 20px; }
+            .nav-list { gap: 15px; }
+            .widgets-bar { flex-wrap: wrap; padding: 20px; }
+            .widget-card { min-width: 150px; }
+            .carousel-container { height: 300px; margin: 0 20px 20px; }
+        }
+    </style>
+    <link rel="stylesheet" href="https://cdn.bootcdn.net/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- 顶部导航 -->
+    <header class="header">
+        <nav class="nav-main">
+            <ul class="nav-list">
+                <li class="nav-item"><a href="#home" class="active">首页</a></li>
+                <li class="nav-item"><a href="#service">服务中心</a></li>
+                <li class="nav-item"><a href="#product">产品展示</a></li>
+                <li class="nav-item"><a href="#about">关于我们</a></li>
+                <li class="nav-item"><a href="#contact">联系我们</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <!-- 横向小组件栏 -->
+    <div class="widgets-bar">
+        <div class="widget-card">
+            <div class="widget-icon"><i class="fas fa-hand-holding-dollar"></i></div>
+            <div class="widget-title">价格优惠</div>
+            <div class="widget-desc">限时折扣，性价比之选</div>
+        </div>
+        <div class="widget-card">
+            <div class="widget-icon"><i class="fas fa-truck-fast"></i></div>
+            <div class="widget-title">极速配送</div>
+            <div class="widget-desc">全国覆盖，次日达</div>
+        </div>
+        <div class="widget-card">
+            <div class="widget-icon"><i class="fas fa-shield-halved"></i></div>
+            <div class="widget-title">品质保障</div>
+            <div class="widget-desc">正品保证，售后无忧</div>
+        </div>
+        <div class="widget-card">
+            <div class="widget-icon"><i class="fas fa-users"></i></div>
+            <div class="widget-title">专属服务</div>
+            <div class="widget-desc">一对一顾问，定制方案</div>
+        </div>
+    </div>
+
+    <!-- 下方轮播海报 -->
+    <div class="carousel-container">
+        <div class="carousel-slides">
+            <div class="carousel-slide"><img src="https://picsum.photos/id/1048/1200/450" alt="海报1"></div>
+            <div class="carousel-slide"><img src="https://picsum.photos/id/1049/1200/450" alt="海报2"></div>
+            <div class="carousel-slide"><img src="https://picsum.photos/id/1050/1200/450" alt="海报3"></div>
+        </div>
+        <button class="carousel-btn prev-btn" id="prevBtn">◀</button>
+        <button class="carousel-btn next-btn" id="nextBtn">▶</button>
+        <div class="carousel-indicators">
+            <div class="indicator active" data-index="0"></div>
+            <div class="indicator" data-index="1"></div>
+            <div class="indicator" data-index="2"></div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const slidesContainer = document.querySelector('.carousel-slides');
+            const slides = document.querySelectorAll('.carousel-slide');
+            const prevBtn = document.getElementById('prevBtn');
+            const nextBtn = document.getElementById('nextBtn');
+            const indicators = document.querySelectorAll('.indicator');
+            
+            let currentIndex = 0;
+            const slideCount = slides.length;
+            let autoPlayTimer = setInterval(nextSlide, 5000);
+
+            function goToSlide(index) {
+                currentIndex = index < 0 ? slideCount - 1 : index >= slideCount ? 0 : index;
+                slidesContainer.style.transform = `translateX(-${currentIndex * 100}%)`;
+                indicators.forEach((i, idx) => idx === currentIndex ? i.classList.add('active') : i.classList.remove('active'));
+            }
+            function nextSlide() { goToSlide(currentIndex + 1); }
+            function prevSlide() { goToSlide(currentIndex - 1); }
+
+            prevBtn.addEventListener('click', () => { clearInterval(autoPlayTimer); prevSlide(); autoPlayTimer = setInterval(nextSlide, 5000); });
+            nextBtn.addEventListener('click', () => { clearInterval(autoPlayTimer); nextSlide(); autoPlayTimer = setInterval(nextSlide, 5000); });
+            indicators.forEach((i, idx) => i.addEventListener('click', () => { clearInterval(autoPlayTimer); goToSlide(idx); autoPlayTimer = setInterval(nextSlide, 5000); }));
+            
+            // 导航激活状态
+            document.querySelectorAll('.nav-item a').forEach(link => {
+                link.addEventListener('click', e => {
+                    e.preventDefault();
+                    document.querySelectorAll('.nav-item a').forEach(l => l.classList.remove('active'));
+                    link.classList.add('active');
+                });
+            });
+        });
+    </script>
+</body>
+</html>
