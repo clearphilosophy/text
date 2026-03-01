@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI职业导师 - 沉浸式暖色调网页</title>
+    <style>
+        :root {
+            --primary-warm: #ea580c; /* 暖红橙 */
+            --secondary-warm: #fdba74;
+            --bg-warm: #fffbeb;
+            --text-dark: #9a3412;
+            --text-light: #fff;
+            --shadow: 0 4px 16px rgba(234, 88, 12, 0.1);
+            /* 补充缺失的变量 */
+            --primary: #ea580c;
+            --user-node: #ef4444;
+            --target-node: #6366f1;
+            --have-node: #10b981;
+            --need-node: #f59e0b;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'PingFang SC', sans-serif; }
+        body { background: var(--bg-warm); color: var(--text-dark); }
+
+        /* 导航栏：透明悬浮 */
+        .nav-container {
+            position: fixed;
+            top: 0;
+            width: 100%;
+            padding: 20px 40px;
+            display: flex;
+            justify-content: center;
+            z-index: 1000;
+            background: rgba(255, 251, 235, 0.8);
+            backdrop-filter: blur(8px);
+        }
+        .nav-list { display: flex; list-style: none; gap: 40px; align-items: center; }
+        .tab-item { list-style: none; } /* 修正ul里的元素类型 */
+        .tab-item a {
+            text-decoration: none;
+            color: var(--text-dark);
+            font-weight: 500;
+            font-size: 16px;
+            padding: 8px 16px;
+            border-radius: 8px;
+            transition: all 0.3s;
+            display: inline-block; /* 自适应文字宽度 */
+            white-space: nowrap;
+        }
+        .tab-item a:hover, .tab-item a.active {
+            background: var(--primary-warm);
+            color: var(--text-light);
+        }
+
+        /* 全屏轮播容器 */
+        .carousel-container {
+            width: 100%;
+            height: 100vh;
+            position: relative;
+            overflow: hidden;
+            z-index: 1;
+        }
+        .carousel-hidden {
+        display: none !important;
+        }
+        .carousel-slides {
+            display: flex;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.5s ease;
+        }
+        .carousel-slide { min-width: 100%; height: 100%; }
+        .carousel-slide img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            filter: brightness(0.9);
+        }
+
+        /* 轮播控制 */
+        .carousel-btn {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            border: none;
+            background: rgba(255,255,255,0.8);
+            color: var(--primary-warm);
+            font-size: 24px;
+            cursor: pointer;
+            z-index: 100;
+            transition: all 0.3s;
+        }
+        .carousel-btn:hover {
+            background: var(--primary-warm);
+            color: var(--text-light);
+        }
+        .prev-btn { left: 30px; }
+        .next-btn { right: 30px; }
+        .carousel-indicators {
+            position: absolute;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 12px;
+        }
+        .indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.6);
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .indicator.active {
+            background: var(--primary-warm);
+            width: 36px;
+            border-radius: 6px;
+        }
+
+        /* 悬浮小组件：右侧固定 */
+        .widgets-float {
+            position: fixed;
+            top: 50%;
+            right: 40px;
+            transform: translateY(-50%);
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            z-index: 100;
+        }
+        .widget-card {
+            width: 280px;
+            background: var(--text-light);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: var(--shadow);
+        }
+        .widget-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--primary-warm);
+            margin-bottom: 15px;
+            border-bottom: 2px solid #ffedd5;
+            padding-bottom: 8px;
+        }
+        .shortcut-list { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+        .shortcut-item a {
+            text-decoration: none;
+            color: var(--text-dark);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 0;
+            transition: color 0.3s;
+        }
+        .shortcut-item a:hover { color: var(--primary-warm); }
+        .shortcut-item i { color: var(--secondary-warm); }
+
+        /* 核心：视图容器样式 */
+        .content-wrapper {
+            width: 100%;
+            min-height: 80vh;
+            padding: 80px 40px; /* 避开导航栏 */
+            background: var(--bg-warm);
+            z-index: 10;
+            position: relative;
+        }
+        .view-section {
+            display: none; /* 默认隐藏所有视图 */
+            width: 100%;
+            height: 100%;
+        }
+        .view-section.active {
+            display: block; /* 激活的视图显示 */
+        }
+
+        /* 聊天视图样式 */
+        .chat-view {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .chat-messages {
+            height: 500px;
+            border: 1px solid #ffedd5;
+            border-radius: 12px;
+            padding: 20px;
+            overflow-y: auto;
+            margin-bottom: 20px;
+            background: #fff;
+        }
+        .message {
+            display: flex;
+            margin-bottom: 15px;
+            gap: 10px;
+        }
+        .message.user {
+            justify-content: flex-end;
+        }
+        .message.bot {
+            justify-content: flex-start;
+        }
+        .msg-bubble {
+            max-width: 70%;
+            padding: 12px 16px;
+            border-radius: 18px;
+            line-height: 1.5;
+        }
+        .user .msg-bubble {
+            background: var(--primary-warm);
+            color: var(--text-light);
+            border-bottom-right-radius: 4px;
+        }
+        .bot .msg-bubble {
+            background: #ffedd5;
+            color: var(--text-dark);
+            border-bottom-left-radius: 4px;
+        }
+        .input-box {
+            display: flex;
+            gap: 10px;
+        }
+        .input-box input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 1px solid #ffedd5;
+            border-radius: 25px;
+            outline: none;
+            font-size: 16px;
+        }
+        .input-box input:focus {
+            border-color: var(--primary-warm);
+        }
+        .typing {
+            display: flex;
+            gap: 4px;
+            align-items: center;
+            justify-content: center;
+        }
+        .typing-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--text-dark);
+            animation: typing 1.4s infinite ease-in-out;
+        }
+        .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes typing {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-8px); }
+        }
+        .career-card {
+            background: #fff;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+            box-shadow: var(--shadow);
+        }
+        .real-job-card {
+            background: #fef3c7;
+            border-radius: 8px;
+            padding: 12px;
+            margin-top: 10px;
+            border-left: 4px solid var(--primary-warm);
+        }
+        .real-job-card a {
+            color: var(--primary-warm);
+            text-decoration: none;
+            font-weight: 500;
+        }
+        .real-job-card a:hover {
+            text-decoration: underline;
+        }
+        .detail-tag {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            margin-right: 8px;
+            margin-bottom: 8px;
+        }
+        .tag-salary { background: #fef2f2; color: #9a3412; }
+        .tag-growth { background: #ecfdf5; color: #065f46; }
+        .suggestions-wrap {
+            margin-top: 15px;
+            padding: 10px;
+            background: #e0f2fe;
+            border-radius: 8px;
+        }
+        .suggestions-wrap p {
+            font-size: 14px;
+            color: #0369a1;
+            margin-bottom: 5px;
+        }
+        .btn-action {
+            padding: 8px 16px;
+            background: var(--primary-warm);
+            color: var(--text-light);
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .btn-action:hover {
+            background: #c2410c;
+        }
+        .roadmap-panel {
+    position: fixed;
+    top: 0;
+    right: 0;
+    width: 400px;
+    height: 100vh; /* 保持全屏高度 */
+    max-height: 100vh; /* 限制最大高度 */
+    background: #fff;
+    padding: 80px 25px 40px; /* 关键：增加顶部内边距避开导航栏，底部留空 */
+    box-shadow: -2px 0 10px rgba(0,0,0,0.1);
+    transform: translateX(100%);
+    transition: transform 0.3s ease;
+    z-index: 2000;
+    overflow-y: auto; /* 开启垂直滚动 */
+    overflow-x: hidden; /* 隐藏水平滚动（避免内容溢出） */
+    box-sizing: border-box; /* 确保内边距计入总高度 */
+    /* 优化滚动条样式（可选，提升美观度） */
+    scrollbar-width: thin;
+    scrollbar-color: var(--primary-warm) #f1f5f9;
+}
+
+/* 针对Chrome/Edge/Safari优化滚动条 */
+.roadmap-panel::-webkit-scrollbar {
+    width: 6px; /* 滚动条宽度 */
+}
+.roadmap-panel::-webkit-scrollbar-track {
+    background: #f1f5f9; /* 滚动条轨道颜色 */
+    border-radius: 3px;
+}
+.roadmap-panel::-webkit-scrollbar-thumb {
+    background: var(--primary-warm); /* 滚动条滑块颜色 */
+    border-radius: 3px;
+}
+.roadmap-panel::-webkit-scrollbar-thumb:hover {
+    background: #c2410c; /*  hover 状态 */
+}
+
+/* 修复面板内标题和按钮的定位，避免被滚动遮挡 */
+#roadmapTitle {
+    margin-top: 0;
+    font-size: 1.2rem;
+    color: var(--primary-warm);
+}
+.roadmap-panel button {
+    margin-top: 20px;
+    width: 100%;
+    padding: 10px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    background: #f1f5f9;
+    color: var(--text-dark);
+    font-weight: 500;
+    transition: background 0.3s;
+}
+.roadmap-panel button:hover {
+    background: #ffedd5;
+}
+        .roadmap-panel.active {
+            transform: translateX(0);
+        }
+
+        /* 图谱视图样式 */
+        .graph-view {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .graph-container {
+            display: flex;
+            gap: 20px;
+            margin-top: 20px;
+        }
+        #global-network-viz {
+            flex: 1;
+            height: 600px;
+            border: 1px solid #ffedd5;
+            border-radius: 12px;
+            background: #fff;
+        }
+        .graph-legend {
+            width: 200px;
+            background: #fff;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: var(--shadow);
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+        .dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        /* MBTI 视图样式 */
+        .mbti-view {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .mbti-container {
+            background: #fff;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: var(--shadow);
+        }
+        .mbti-header {
+            margin-bottom: 30px;
+        }
+        .progress-container {
+            width: 100%;
+            height: 8px;
+            background: #ffedd5;
+            border-radius: 4px;
+            margin-top: 10px;
+        }
+        .progress-bar {
+            height: 100%;
+            background: var(--primary-warm);
+            border-radius: 4px;
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+        .question-card {
+            margin-bottom: 30px;
+        }
+        #question-text {
+            font-size: 18px;
+            margin-bottom: 20px;
+            line-height: 1.5;
+        }
+        .options-group {
+            display: flex;
+            gap: 20px;
+        }
+        .opt-btn {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid #ffedd5;
+            border-radius: 8px;
+            background: #fff;
+            color: var(--text-dark);
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 16px;
+        }
+        .opt-btn:hover {
+            background: var(--primary-warm);
+            color: var(--text-light);
+            border-color: var(--primary-warm);
+        }
+
+        /* 响应式 */
+        @media (max-width: 768px) {
+            .nav-container { padding: 15px 20px; }
+            .nav-list { gap: 20px; }
+            .widgets-float {
+                position: static;
+                transform: none;
+                width: 100%;
+                padding: 20px;
+                flex-direction: row;
+                overflow-x: auto;
+                background: var(--bg-warm);
+                margin-top: -50px;
+                padding-top: 60px;
+            }
+            .widget-card { width: 250px; flex-shrink: 0; }
+            .carousel-btn { width: 40px; height: 40px; }
+            .content-wrapper { padding: 60px 20px; }
+            .graph-container { flex-direction: column; }
+            #global-network-viz { height: 400px; }
+            .roadmap-panel { width: 100%; }
+            .options-group { flex-direction: column; }
+        }
+    </style>
+    <!-- 引入vis.js依赖（图谱可视化） -->
+    <link rel="stylesheet" href="https://cdn.bootcdn.net/ajax/libs/vis/4.21.0/vis.min.css">
+    <script src="https://cdn.bootcdn.net/ajax/libs/vis/4.21.0/vis.min.js"></script>
+    <!-- 引入font-awesome -->
+    <link rel="stylesheet" href="https://cdn.bootcdn.net/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- 导航栏 -->
+    <nav class="nav-container">
+        <ul class="nav-list">
+            <li class="tab-item" id="btn-shouye" onclick="changeView('chat')"><a class="active">首页</a></li>
+            <li class="tab-item" id="btn-chat" onclick="changeView('chat')"><a>AI 智能对话</a></li>
+            <li class="tab-item" id="btn-graph" onclick="changeView('graph')"><a>职业能力图谱</a></li>
+            <li class="tab-item" id="btn-mbti" onclick="changeView('mbti')"><a>MBTI测试</a></li>
+        </ul>
+    </nav>
+
+    <!-- 全屏轮播 -->
+    <div class="carousel-container">
+        <div class="carousel-slides">
+            <div class="carousel-slide"><img src="https://picsum.photos/id/1039/1920/1080" alt="海报1"></div>
+            <div class="carousel-slide"><img src="https://picsum.photos/id/1040/1920/1080" alt="海报2"></div>
+            <div class="carousel-slide"><img src="https://picsum.photos/id/1041/1920/1080" alt="海报3"></div>
+        </div>
+        <button class="carousel-btn prev-btn" id="prevBtn">❮</button>
+        <button class="carousel-btn next-btn" id="nextBtn">❯</button>
+        <div class="carousel-indicators">
+            <div class="indicator active" data-index="0"></div>
+            <div class="indicator" data-index="1"></div>
+            <div class="indicator" data-index="2"></div>
+        </div>
+    </div>
+
+    <!-- 视图容器（移到轮播外面） -->
+    <div class="content-wrapper">
+        <!-- 对话视图 -->
+        <section id="view-chat" class="view-section active chat-view">
+            <div class="chat-main">
+                <div class="chat-messages" id="chatMessages"></div>
+                <div class="input-area">
+                    <div class="input-box">
+                        <input type="text" id="userInput" placeholder="输入你的背景、兴趣或MBTI类型，生成专属职业分析..." onkeypress="if(event.key==='Enter') handleAction()">
+                        <button onclick="handleAction()" style="padding:10px 25px; background:var(--primary-warm); color:white; border:none; border-radius:25px; cursor:pointer;">发送</button>
+                    </div>
+                </div>
+            </div>
+            <div class="roadmap-panel" id="roadmapPanel">
+                <h3 id="roadmapTitle">深度规划报告</h3>
+                <div id="roadmapContent" style="margin-top:15px;"></div>
+                <button onclick="hideRoadmap()" style="margin-top:20px; width:100%; padding:10px; border:none; border-radius:8px; cursor:pointer; background:#f1f5f9;">关闭报告</button>
+            </div>
+        </section>
+
+        <!-- 图谱视图 -->
+        <section id="view-graph" class="view-section graph-view">
+            <div style="margin-bottom:10px;">
+                <h2 style="color:var(--primary-warm);">个性化就业图谱</h2>
+                <p style="color:#64748b; font-size:0.9rem;">以“我”为核心，分析与目标职业的距离及能力缺口</p>
+            </div>
+            <div class="graph-container">
+                <div id="global-network-viz"></div>
+                <div class="graph-legend">
+                    <div class="legend-item"><div class="dot" style="background:var(--user-node);"></div><span>现状 / 我</span></div>
+                    <div class="legend-item"><div class="dot" style="background:var(--target-node);"></div><span>目标岗位</span></div>
+                    <div class="legend-item"><div class="dot" style="background:var(--have-node);"></div><span>已具备能力</span></div>
+                    <div class="legend-item"><div class="dot" style="background:var(--need-node);"></div><span>待补齐短板</span></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- MBTI 视图 -->
+        <section id="view-mbti" class="view-section mbti-view">
+            <div class="mbti-container">
+                <div id="mbti-quiz">
+                    <div class="mbti-header">
+                        <h2>MBTI 职业性格测试</h2>
+                        <div class="progress-container">
+                            <div class="progress-bar" id="mbti-progress"></div>
+                        </div>
+                    </div>
+                    <div id="question-card" class="question-card">
+                        <p id="question-text">加载中...</p>
+                        <div class="options-group">
+                            <button class="opt-btn" onclick="handleAnswer('A')">很符合我的情况</button>
+                            <button class="opt-btn" onclick="handleAnswer('B')">不符合我的情况</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="mbti-result" style="display: none; text-align: center;">
+                    <h1 id="result-type" style="font-size: 3rem; color: var(--primary-warm);">TYPE</h1>
+                    <p id="result-desc" style="margin: 20px 0; color: #64748b; font-size: 1.1rem;"></p>
+                    <button class="btn-action" onclick="syncMbtiToChat()">同步结果并寻求 AI 建议</button>
+                    <button onclick="restartMbti()" style="margin-top:15px; background:none; border:none; color:#94a3b8; cursor:pointer;">重新测试</button>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const slidesContainer = document.querySelector('.carousel-slides');
+            const slides = document.querySelectorAll('.carousel-slide');
+            const prevBtn = document.getElementById('prevBtn');
+            const nextBtn = document.getElementById('nextBtn');
+            const indicators = document.querySelectorAll('.indicator');
+            
+            let currentIndex = 0;
+            const slideCount = slides.length;
+            let autoPlayTimer = setInterval(nextSlide, 6000);
+
+            function goToSlide(index) {
+                currentIndex = index < 0 ? slideCount - 1 : index >= slideCount ? 0 : index;
+                slidesContainer.style.transform = `translateX(-${currentIndex * 100}%)`;
+                indicators.forEach((i, idx) => idx === currentIndex ? i.classList.add('active') : i.classList.remove('active'));
+            }
+            function nextSlide() { goToSlide(currentIndex + 1); }
+            function prevSlide() { goToSlide(currentIndex - 1); }
+
+            prevBtn.addEventListener('click', () => { clearInterval(autoPlayTimer); prevSlide(); autoPlayTimer = setInterval(nextSlide, 6000); });
+            nextBtn.addEventListener('click', () => { clearInterval(autoPlayTimer); nextSlide(); autoPlayTimer = setInterval(nextSlide, 6000); });
+            indicators.forEach((i, idx) => i.addEventListener('click', () => { clearInterval(autoPlayTimer); goToSlide(idx); autoPlayTimer = setInterval(nextSlide, 6000); }));
+            
+            // 导航激活状态
+            document.querySelectorAll('.tab-item a').forEach(link => {
+                link.addEventListener('click', e => {
+                    e.preventDefault();
+                    document.querySelectorAll('.tab-item a').forEach(l => l.classList.remove('active'));
+                    link.classList.add('active');
+                });
+            });
+        });
+
+        // 全局变量：存储后端返回的AI数据
+        let aiData = {
+            careers: [],
+            real_job_matches: [],
+            network: {
+                nodes: [{"id": "0", "label": "我的现状", "group": "user"}],
+                edges: []
+            },
+            suggestions: []
+        };
+        let vizNetwork = null;
+
+        // --- 核心逻辑：视图切换 ---
+        function changeView(target) {
+            const realTarget = target === 'shouye' ? 'chat' : target;
+            const carousel = document.querySelector('.carousel-container');
+            if (target === 'shouye') {
+                carousel.classList.remove('carousel-hidden');
+            } else {
+                carousel.classList.add('carousel-hidden');
+            }
+            // 首页默认切到chat
+            if (target === 'shouye') target = 'chat';
+            
+            const tabs = ['btn-chat', 'btn-graph', 'btn-mbti'];
+            const views = ['view-chat', 'view-graph', 'view-mbti'];
+
+
+            // 重置所有激活状态
+            tabs.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.querySelector('a').classList.remove('active');
+            });
+            views.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.classList.remove('active');
+            });
+
+            // 激活目标视图
+            if (target !== 'shouye') {
+                document.getElementById('btn-' + target).querySelector('a').classList.add('active');
+            } else {
+                document.getElementById('btn-shouye').querySelector('a').classList.add('active');
+            }
+            document.getElementById('view-' + target).classList.add('active');
+
+            // 初始化对应视图
+            if (target === 'graph') {
+                setTimeout(() => drawGraph(aiData.network), 200);
+            } else if (target === 'mbti') {
+                renderQuestion();
+            }
+        }
+
+        // --- 图谱逻辑：适配后端返回的network数据 ---
+        function drawGraph(networkData) {
+            const container = document.getElementById('global-network-viz');
+            if (!container || !networkData) return;
+
+            // 处理后端返回的节点和边数据
+            let nodes = networkData.nodes || [];
+            let edges = networkData.edges || [];
+
+            // 给节点添加样式
+            const styledNodes = new vis.DataSet(nodes.map(n => {
+                let style = { color: '#94a3b8', size: 15, shape: 'dot' };
+                if (n.group === 'user') style = { color: '#ef4444', size: 25, shape: 'star' };
+                else if (n.group === 'main') style = { color: '#6366f1', size: 22, shape: 'dot' };
+                else if (n.group === 'skill_have') style = { color: '#10b981', size: 15, shape: 'dot' };
+                else if (n.group === 'skill_need') style = { color: '#f59e0b', size: 15, shape: 'dot' };
+                return { ...n, ...style, font: { size: 14, color: '#333' } };
+            }));
+
+            // 给边添加样式
+            const styledEdges = new vis.DataSet(edges.map(e => ({
+                ...e, arrows: 'to', color: '#cbd5e1', font: { size: 10, align: 'middle' }
+            })));
+
+            const data = {
+                nodes: styledNodes,
+                edges: styledEdges
+            };
+
+            const options = {
+                physics: { forceAtlas2Based: { gravitationalConstant: -100, springLength: 150 }, solver: 'forceAtlas2Based' }
+            };
+
+            // 销毁旧图谱，渲染新图谱
+            if (vizNetwork) vizNetwork.destroy();
+            vizNetwork = new vis.Network(container, data, options);
+        }
+
+        // --- 对话逻辑：适配后端/chat接口 ---
+        async function handleAction() {
+            const input = document.getElementById('userInput');
+            const val = input.value.trim();
+            if (!val) return;
+
+            // 添加用户消息到聊天框
+            addMsg('user', val);
+            input.value = '';
+            setLoading(true);
+
+            try {
+                // 调用后端/chat接口（适配Flask后端）
+                const res = await fetch('http://127.0.0.1:5000/chat', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({message: val})
+                });
+
+                // 检查接口响应状态
+                if (!res.ok) {
+                    throw new Error(`接口请求失败：${res.status} ${res.statusText}`);
+                }
+
+                const data = await res.json();
+                setLoading(false);
+                
+                // 校验接口返回数据格式
+                if (data.success && data.response) {
+                    // 更新全局AI数据（完全适配后端返回格式）
+                    aiData = {
+                        analysis: data.response.analysis || '暂无分析',
+                        careers: data.response.careers || [],
+                        real_job_matches: data.response.real_job_matches || [],
+                        network: data.response.network || aiData.network,
+                        suggestions: data.response.suggestions || []
+                    };
+                    // 展示AI回复
+                    showBotRes(aiData);
+                    // 自动更新图谱数据
+                    drawGraph(aiData.network);
+                } else {
+                    addMsg('bot', '😵 系统返回数据格式异常，请稍后再试。');
+                }
+            } catch (e) {
+                // 接口调用失败的友好提示
+                setLoading(false);
+                console.error('接口调用错误：', e);
+                addMsg('bot', `❌ 职业导师服务暂时不可用：${e.message}。\n请检查后端是否运行（http://127.0.0.1:5000），或稍后重试。`);
+            }
+        }
+
+        // --- 展示AI回复：适配后端返回的所有字段 ---
+        function showBotRes(res) {
+            // 展示深度分析
+            addMsg('bot', res.analysis || '暂无分析内容');
+
+            // 展示推荐职业
+            if (res.careers && res.careers.length > 0) {
+                const careersWrap = document.createElement('div');
+                res.careers.forEach((c, i) => {
+                    careersWrap.innerHTML += `
+                        <div class="career-card">
+                            <strong style="font-size:1.1rem; color:var(--primary-warm);">${c.title || '未知职业'}</strong>
+                            <div style="margin-top:8px;">
+                                <span class="detail-tag tag-salary">💰 ${c.salary_range || '薪资面议'}</span>
+                                <span class="detail-tag tag-growth">📈 匹配度高</span>
+                                <span class="detail-tag">⚖️ 强度中等</span>
+                            </div>
+                            <p style="font-size:0.85rem; color:#64748b; margin: 10px 0;">${c.match_reason || '暂无匹配理由'}</p>
+                            <button class="btn-action" onclick="showJobProfile(${i})">查看岗位要求画像</button>
+                        </div>
+                    `;
+                });
+                document.getElementById('chatMessages').appendChild(careersWrap);
+            }
+
+            // 展示本地匹配的真实岗位
+            if (res.real_job_matches && res.real_job_matches.length > 0) {
+                const realJobsWrap = document.createElement('div');
+                realJobsWrap.innerHTML += `<p style="margin:10px 0; color:var(--primary-warm); font-weight:500;">🔍 本地匹配的真实岗位：</p>`;
+                res.real_job_matches.forEach(job => {
+                    realJobsWrap.innerHTML += `
+                        <div class="real-job-card">
+                            <p><strong>${job.position || '未知岗位'}</strong> | ${job.company || '未知公司'}</p>
+                            <p>薪资：${job.salary || '面议'} | 地点：${job.location || '全国'}</p>
+                            ${job.link ? `<p><a href="${job.link}" target="_blank">查看岗位详情</a></p>` : ''}
+                        </div>
+                    `;
+                });
+                document.getElementById('chatMessages').appendChild(realJobsWrap);
+            }
+
+            // 展示追问建议
+            if (res.suggestions && res.suggestions.length > 0) {
+                const suggestionsWrap = document.createElement('div');
+                suggestionsWrap.className = 'suggestions-wrap';
+                suggestionsWrap.innerHTML += `<p>💡 你可能还想了解：</p>`;
+                res.suggestions.forEach((suggest, idx) => {
+                    suggestionsWrap.innerHTML += `<p>${idx+1}. ${suggest}</p>`;
+                });
+                document.getElementById('chatMessages').appendChild(suggestionsWrap);
+            }
+
+            // 滚动到底部
+            scroll();
+        }
+
+        // --- MBTI 逻辑 ---
+        const mbtiQuestions = [
+            { q: "在社交聚会中，你通常是积极主动介绍自己的人？", type: "EI", positive: "E" },
+            { q: "长时间与人相处后，你是否感到疲惫需要独处来充电？", type: "EI", positive: "I" },
+            { q: "你倾向于拥有许多泛泛之交，而不是几个深交的朋友？", type: "EI", positive: "E" },
+            { q: "在会议或课堂上，你通常是第一个开口发言的人？", type: "EI", positive: "E" },
+            { q: "你更喜欢通过书面文字（邮件/微信）而不是面对面谈话来表达想法？", type: "EI", positive: "I" },
+            { q: "在处理新问题时，你喜欢先独自思考而不是立刻找人讨论？", type: "EI", positive: "I" },
+            { q: "你认为自己是一个活跃且充满活力的人？", type: "EI", positive: "E" },
+            { q: "你更关注眼前的现实，而不是未来的各种可能性？", type: "SN", positive: "S" },
+            { q: "你更喜欢处理具体的任务，而不是抽象的概念或理论？", type: "SN", positive: "S" },
+            { q: "你常被形容为一个富有想象力和创造力的人？", type: "SN", positive: "N" },
+            { q: "在学习新事物时，你更喜欢看到具体的应用实例？", type: "SN", positive: "S" },
+            { q: "你经常会对“如果……会怎样”这类宏大的设想产生兴趣？", type: "SN", positive: "N" },
+            { q: "你更相信自己的经验，而不是预感或直觉？", type: "SN", positive: "S" },
+            { q: "你更喜欢改进现有的东西，而不是发明全新的东西？", type: "SN", positive: "S" },
+            { q: "在做决定时，你认为逻辑分析比他人的感受更重要？", type: "TF", positive: "T" },
+            { q: "你很难被他人的情绪所感染或打动？", type: "TF", positive: "T" },
+            { q: "当朋友遇到困难，你倾向于先提供情感安慰而非分析解决方案？", type: "TF", positive: "F" },
+            { q: "你认为公正比仁慈在处理冲突时更重要？", type: "TF", positive: "T" },
+            { q: "你常根据个人价值取向而不是客观事实做决定？", type: "TF", positive: "F" },
+            { q: "在讨论中，你更关注寻找真相而不是维持和谐气氛？", type: "TF", positive: "T" },
+            { q: "你是一个很容易表现出同情心的人？", type: "TF", positive: "F" },
+            { q: "你喜欢提前制定详细的旅行或工作计划？", type: "JP", positive: "J" },
+            { q: "如果事情没有按照预定计划发展，你会感到焦虑不安？", type: "JP", positive: "J" },
+            { q: "你更喜欢保持选择的开放性，而不是过早下定论？", type: "JP", positive: "P" },
+            { q: "你通常能准时完成任务，而不是拖延到最后期限？", type: "JP", positive: "J" },
+            { q: "你更喜欢随性而动，而不是被严格的时间表约束？", type: "JP", positive: "P" },
+            { q: "在开始工作前，你习惯先把办公桌整理得井井有条？", type: "JP", positive: "J" },
+            { q: "你觉得生活应该充满惊喜，不需要事事都在掌控中？", type: "JP", positive: "P" }
+        ];
+        let currentQIndex = 0;
+        let mbtiScores = { E: 0, I: 0, S: 0, N: 0, T: 0, F: 0, J: 0, P: 0 };
+
+        function renderQuestion() {
+            if (currentQIndex < mbtiQuestions.length) {
+                const q = mbtiQuestions[currentQIndex];
+                document.getElementById('question-text').innerText = `${currentQIndex + 1}. ${q.q}`;
+                document.getElementById('mbti-progress').style.width = (currentQIndex / mbtiQuestions.length) * 100 + '%';
+                document.getElementById('mbti-quiz').style.display = 'block';
+                document.getElementById('mbti-result').style.display = 'none';
+            } else {
+                showMbtiResult();
+            }
+        }
+
+        function handleAnswer(choice) {
+            const q = mbtiQuestions[currentQIndex];
+            if (choice === 'A') mbtiScores[q.positive]++;
+            else mbtiScores[q.type.replace(q.positive, '')]++;
+            currentQIndex++;
+            renderQuestion();
+        }
+
+        function showMbtiResult() {
+            document.getElementById('mbti-quiz').style.display = 'none';
+            const res = 
+                (mbtiScores.E >= mbtiScores.I ? 'E' : 'I') +
+                (mbtiScores.S >= mbtiScores.N ? 'S' : 'N') +
+                (mbtiScores.T >= mbtiScores.F ? 'T' : 'F') +
+                (mbtiScores.J >= mbtiScores.P ? 'J' : 'P');
+            
+            const types = {
+                'INTJ': '建筑师：理性、独立、战略性思维。适合职业：产品经理、架构师',
+                'INTP': '逻辑学家：好奇心强、创新、逻辑缜密。适合职业：程序员、研究员',
+                'ENTJ': '指挥官：大胆、果断、富有意志力。适合职业：管理者、创业者',
+                'ENTP': '辩论家：聪明、好奇、乐于接受智力挑战。适合职业：策划、运营',
+                'INFJ': '提倡者：安静、理想主义、富有洞察力。适合职业：心理咨询、教育',
+                'INFP': '调解员：诗意、善良、利他主义。适合职业：设计、文案',
+                'ENFJ': '主人公：富有魅力、鼓舞人心的领导者。适合职业：教师、HR',
+                'ENFP': '竞选者：热情、自由、富有创造力。适合职业：营销、创意策划',
+                'ISTJ': '物流师：务实、事实求是、负责。适合职业：行政、会计',
+                'ISFJ': '守卫者：专注、温暖、坚定的保护者。适合职业：护士、客服',
+                'ESTJ': '总经理：优秀的管理者，办事果断。适合职业：项目经理、主管',
+                'ESFJ': '执政官：极具同情心、受欢迎、乐于助人。适合职业：公关、客服',
+                'ISTP': '鉴赏家：大胆、实际、擅长使用工具。适合职业：工程师、技术员',
+                'ISFP': '探险家：灵活、充满魅力、乐于探索。适合职业：设计师、摄影师',
+                'ESTP': '企业家：聪明、精力充沛、热爱冒险。适合职业：销售、创业',
+                'ESFP': '表演者：自发、精力充沛、热情。适合职业：主播、演员'
+            };
+
+            document.getElementById('result-type').innerText = res;
+            document.getElementById('result-desc').innerText = types[res] || "充满潜力的独特人格类型";
+            document.getElementById('mbti-result').style.display = 'block';
+        }
+
+        function syncMbtiToChat() {
+            const type = document.getElementById('result-type').innerText;
+            changeView('chat');
+            const input = document.getElementById('userInput');
+            input.value = `我的 MBTI 测试结果是 ${type}。请结合我的性格特点，分析适合我的职业路径并更新能力图谱。`;
+            handleAction();
+        }
+
+        function restartMbti() {
+            currentQIndex = 0;
+            mbtiScores = { E: 0, I: 0, S: 0, N: 0, T: 0, F: 0, J: 0, P: 0 };
+            renderQuestion();
+        }
+
+        // --- 辅助函数 ---
+        function showJobProfile(idx) {
+    const c = aiData.careers[idx] || {};
+    const profile = c.requirement_profile || {};
+    
+    document.getElementById('roadmapTitle').innerText = '🎯 ' + (c.title || '未知岗位') + ' 就业要求画像';
+    
+    // 核心修改：外层容器增加最大宽度和换行控制
+    let html = `
+        <div style="width: 100%; max-width: 100%; word-wrap: break-word; hyphens: auto;">
+            <div style="margin-bottom:20px;">
+                <h4 style="color:var(--primary-warm); margin-bottom:10px;">🛠️ 专业技能</h4>
+                <div>
+                    ${profile.professional_skills && Array.isArray(profile.professional_skills) && profile.professional_skills.length > 0 
+                        ? profile.professional_skills.map(s => `<span class="detail-tag" style="background:#e0e7ff; color:#4338ca; margin:4px 4px 8px 0;">${s}</span>`).join('')
+                        : '暂无明确技能要求'}
+                </div>
+            </div>
+            <div style="margin-bottom:20px;">
+                <h4 style="color:var(--primary-warm); margin-bottom:10px;">📜 必备/加分证书</h4>
+                <div style="font-size:0.85rem; color:#444; line-height:1.5;">
+                    ${profile.certificates && Array.isArray(profile.certificates) && profile.certificates.length > 0 
+                        ? profile.certificates.join('、') 
+                        : '无硬性要求'}
+                </div>
+            </div>
+            <div style="margin-bottom:20px;">
+                <h4 style="color:var(--primary-warm); margin-bottom:10px;">🧠 综合素质评估</h4>
+                ${profile.soft_skills && Array.isArray(profile.soft_skills) && profile.soft_skills.length > 0 
+                    ? profile.soft_skills.map(s => `
+                        <div style="margin-bottom:16px;">
+                            <div style="display:flex; justify-content:space-between; font-size:0.85rem; margin-bottom:6px; align-items:center;">
+                                <span><strong>${s.name || '未知能力'}</strong></span>
+                                <span style="color:var(--primary-warm); font-weight:500;">要求等级：${s.level || '中'}</span>
+                            </div>
+                            <div style="background:#f1f5f9; height:6px; border-radius:3px; position:relative; overflow:hidden;">
+                                <div style="position:absolute; left:0; top:0; background:var(--primary-warm); height:100%; border-radius:3px; width:${
+                                    s.level === '极高' ? '100%' : 
+                                    s.level === '高' ? '75%' : 
+                                    s.level === '低' ? '30%' : '45%'
+                                }; transition:width 0.3s ease;"></div>
+                            </div>
+                            <p style="font-size:0.75rem; color:#64748b; margin-top:6px; line-height:1.4;">${s.desc || '暂无描述'}</p>
+                        </div>
+                    `).join('')
+                    : '暂无综合素质要求'}
+            </div>
+            <div style="margin-bottom:20px; background:#ecfdf5; padding:12px 16px; border-radius:10px; border:1px solid #d1fae5;">
+                <h4 style="color:#065f46; margin-bottom:8px; font-size:0.95rem; font-weight:600;">💼 实习/项目建议</h4>
+                <p style="font-size:0.85rem; line-height:1.6; color:#065f46;">${profile.internship_experience || '暂无实习建议'}</p>
+            </div>
+            <div style="background:#fef2f2; padding:12px 16px; border-radius:10px; border:1px solid #fecdd3;">
+                <h4 style="color:#991b1b; margin-bottom:8px; font-size:0.95rem; font-weight:600;">🎓 学历/背景偏好</h4>
+                <p style="font-size:0.85rem; line-height:1.6; color:#991b1b;">${profile.education_bg || '暂无学历要求'}</p>
+            </div>
+        </div>
+    `;
+    
+    document.getElementById('roadmapContent').innerHTML = html;
+    document.getElementById('roadmapPanel').classList.add('active');
+}
+        function hideRoadmap() { 
+            document.getElementById('roadmapPanel').classList.remove('active'); 
+        }
+
+        function addMsg(role, text) {
+            const d = document.createElement('div');
+            d.className = `message ${role}`;
+            // 处理换行符
+            const formattedText = text.replace(/\n/g, '<br>');
+            d.innerHTML = `<div class="msg-bubble">${formattedText}</div>`;
+            document.getElementById('chatMessages').appendChild(d);
+            scroll();
+        }
+
+        function scroll() { 
+            const c = document.getElementById('chatMessages'); 
+            c.scrollTop = c.scrollHeight; 
+        }
+
+        function setLoading(show) {
+            const id = 'temp-loader';
+            if (show) {
+                const d = document.createElement('div'); d.id = id; d.className = 'message bot';
+                d.innerHTML = `<div class="msg-bubble typing"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div>`;
+                document.getElementById('chatMessages').appendChild(d);
+            } else {
+                const e = document.getElementById(id); if (e) e.remove();
+            }
+            scroll();
+        }
+
+        // 初始化欢迎语
+        addMsg('bot', '你好！我是 AI 职业导师。请描述你的背景、兴趣，或先去完成 MBTI 测试让我更了解你。');
+    </script>
+</body>
+</html>

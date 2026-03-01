@@ -3,7 +3,9 @@ from flask import Flask, render_template, request, jsonify
 from openai import OpenAI
 import json
 import os
-
+from flask_cors import CORS
+app = Flask(__name__)
+CORS(app, resources=r'/*')  #
 app = Flask(__name__)
 
 # --- 1. 数据加载与预处理 ---
